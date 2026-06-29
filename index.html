@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HR Оценки — Система консолидации данных</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #818CF8;
+            --primary-dark: #3730A3;
+            --primary-bg: #EEF2FF;
+            --success: #10B981;
+            --success-bg: #D1FAE5;
+            --warning: #F59E0B;
+            --warning-bg: #FEF3C7;
+            --danger: #EF4444;
+            --danger-bg: #FEE2E2;
+            --gray-50: #F8FAFC;
+            --gray-100: #F1F5F9;
+            --gray-200: #E2E8F0;
+            --gray-300: #CBD5E1;
+            --gray-400: #94A3B8;
+            --gray-500: #64748B;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1E293B;
+            --gray-900: #0F172A;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.2s ease;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--gray-50);
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid var(--gray-200);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px 24px 12px;
+            border-bottom: 1px solid var(--gray-200);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .sidebar-logo-text {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--gray-900);
+        }
+
+        .sidebar-logo-sub {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .sidebar-nav-item:hover {
+            background: var(--gray-100);
+            color: var(--gray-900);
+        }
+
+        .sidebar-nav-item.active {
+            background: var(--primary-bg);
+            color: var(--primary);
+        }
+
+        .sidebar-nav-item .icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar-nav-item .badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            font-size: 11px;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--gray-200);
+            padding-top: 16px;
+            margin-top: auto;
+            font-size: 12px;
+            color: var(--gray-400);
+        }
+
+        .main {
+            flex: 1;
+            margin-left: 260px;
+            padding: 32px 40px 40px 40px;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .page-subtitle {
+            color: var(--gray-500);
+            font-size: 15px;
+        }
+
+        .page-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--gray-600);
+            border: 1px solid var(--gray-300);
+        }
+
+        .btn-outline:hover {
+            background: var(--gray-100);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--gray-200);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-800);
+        }
+
+        .card-title .sub {
+            font-weight: 400;
+            font-size: 14px;
+            color: var(--gray-500);
+            margin-left: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            color: var(--gray-500);
+            font-weight: 500;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-top: 4px;
+        }
+
+        .stat-card .change.up {
+            color: var(--success);
+        }
+
+        .stat-card .change.down {
+            color: var(--danger);
+        }
+
+        .stat-card .change {
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        table thead {
+            background: var(--gray-50);
+        }
+
+        table th {
+            text-align: left;
+            padding: 10px 14px;
+            font-weight: 600;
+            color: var(--gray-600);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            border-bottom: 2px solid var(--gray-200);
+        }
+
+        table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--gray-100);
+            vertical-align: middle;
+        }
+
+        table tr:hover td {
+            background: var(--gray-50);
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status.success {
+            background: var(--success-bg);
+            color: #065F46;
+        }
+
+        .status.success .dot {
+            background: var(--success);
+        }
+
+        .status.warning {
+            background: var(--warning-bg);
+            color: #92400E;
+        }
+
+        .status.warning .dot {
+            background: var(--warning);
+        }
+
+        .status.danger {
+            background: var(--danger-bg);
+            color: #991B1B;
+        }
+
+        .status.danger .dot {
+            background: var(--danger);
+        }
+
+        .status.neutral {
+            background: var(--gray-100);
+            color: var(--gray-600);
+        }
+
+        .status.neutral .dot {
+            background: var(--gray-400);
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .filters select,
+        .filters input {
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--gray-300);
+            font-size: 14px;
+            font-family: var(--font);
+            background: white;
+            color: var(--gray-700);
+            min-width: 160px;
+        }
+
+        .filters select:focus,
+        .filters input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-bg);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid var(--gray-200);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-500);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: var(--transition);
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            font-family: var(--font);
+        }
+
+        .tab:hover {
+            color: var(--gray-700);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .employee-header {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .employee-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--primary-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .employee-info h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .employee-info .details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 24px;
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .employee-info .details span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .employee-meta {
+            margin-left: auto;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .employee-meta .status {
+            font-size: 13px;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 16px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--gray-100);
+            align-items: center;
+        }
+
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-date {
+            font-weight: 600;
+            color: var(--gray-700);
+            width: 110px;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .timeline-badge {
+            padding: 2px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--gray-100);
+            color: var(--gray-600);
+            flex-shrink: 0;
+        }
+
+        .timeline-badge.pif {
+            background: #DBEAFE;
+            color: #1E40AF;
+        }
+
+        .timeline-badge.three60 {
+            background: #FCE7F3;
+            color: #9D174D;
+        }
+
+        .timeline-badge.era {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .timeline-badge.skillcode {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-content .title {
+            font-weight: 500;
+        }
+
+        .timeline-content .sub {
+            font-size: 13px;
+            color: var(--gray-500);
+        }
+
+        .timeline-action {
+            flex-shrink: 0;
+        }
+
+        .metric-bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 4px 0;
+        }
+
+        .metric-bar-label {
+            width: 180px;
+            font-size: 13px;
+            color: var(--gray-600);
+            flex-shrink: 0;
+        }
+
+        .metric-bar-track {
+            flex: 1;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .metric-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.6s ease;
+        }
+
+        .metric-bar-fill.high {
+            background: var(--success);
+        }
+
+        .metric-bar-fill.mid {
+            background: var(--warning);
+        }
+
+        .metric-bar-fill.low {
+            background: var(--danger);
+        }
+
+        .metric-bar-value {
+            font-weight: 600;
+            font-size: 14px;
+            width: 40px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .error-item {
+            display: flex;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            background: var(--gray-50);
+            border-left: 4px solid var(--gray-300);
+            margin-bottom: 8px;
+            align-items: flex-start;
+        }
+
+        .error-item.danger {
+            border-left-color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        .error-item.warning {
+            border-left-color: var(--warning);
+            background: var(--warning-bg);
+        }
+
+        .error-item.success {
+            border-left-color: var(--success);
+            background: var(--success-bg);
+        }
+
+        .error-item .icon {
+            font-size: 20px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .error-item .content {
+            flex: 1;
+        }
+
+        .error-item .content .title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .error-item .content .desc {
+            font-size: 13px;
+            color: var(--gray-500);
+        }
+
+        .error-item .action {
+            flex-shrink: 0;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--gray-300);
+            border-radius: var(--radius);
+            padding: 48px 32px;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+            background: var(--gray-50);
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: var(--primary-bg);
+        }
+
+        .upload-zone .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .upload-zone h3 {
+            font-size: 18px;
+            color: var(--gray-700);
+        }
+
+        .upload-zone p {
+            color: var(--gray-500);
+            font-size: 14px;
+        }
+
+        .upload-zone input[type="file"] {
+            display: none;
+        }
+
+        .folder-tree {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            background: var(--gray-900);
+            color: #E2E8F0;
+            padding: 20px 24px;
+            border-radius: var(--radius-sm);
+            overflow-x: auto;
+            white-space: pre;
+            line-height: 1.8;
+        }
+
+        .folder-tree .folder {
+            color: #FBBF24;
+        }
+
+        .folder-tree .file {
+            color: #A7F3D0;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: var(--radius);
+            padding: 32px;
+            max-width: 640px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: modalIn 0.25s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gap-8 {
+            gap: 8px;
+        }
+
+        .gap-16 {
+            gap: 16px;
+        }
+
+        .mt-8 {
+            margin-top: 8px;
+        }
+
+        .mt-16 {
+            margin-top: 16px;
+        }
+
+        .mb-16 {
+            margin-bottom: 16px;
+        }
+
+        .text-muted {
+            color: var(--gray-500);
+        }
+
+        .text-sm {
+            font-size: 13px;
+        }
+
+        .mobile-sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 4px 8px;
+            color: var(--gray-700);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 99;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 200px;
+                padding: 16px 12px;
+            }
+
+            .main {
+                margin-left: 200px;
+                padding: 24px 20px;
+            }
+
+            .sidebar-logo-text {
+                font-size: 14px;
+            }
+
+            .sidebar-nav-item {
+                font-size: 13px;
+                padding: 8px 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 16px;
+            }
+
+            .mobile-sidebar-toggle {
+                display: flex !important;
+            }
+
+            .page-title {
+                font-size: 22px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .employee-header {
+                flex-direction: column;
+            }
+
+            .employee-meta {
+                text-align: left;
+                margin-left: 0;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filters select,
+            .filters input {
+                width: 100%;
+                min-width: unset;
+            }
+
+            .metric-bar-label {
+                width: 120px;
+                font-size: 12px;
+            }
+
+            .timeline-date {
+                width: 80px;
+                font-size: 12px;
+            }
+
+            .modal {
+                padding: 20px;
+            }
+
+            .sidebar.mobile-open {
+                display: flex !important;
+                width: 280px;
+                position: fixed;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+
+        <!-- SIDEBAR OVERLAY (mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">HR</div>
+                <div>
+                    <div class="sidebar-logo-text">Оценка талантов</div>
+                    <div class="sidebar-logo-sub">Система консолидации</div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="sidebar-nav-item active" onclick="navigateTo('dashboard')">
+                    <span class="icon">📊</span> Дашборд
+                </button>
+                <button class="sidebar-nav-item" onclick="navigateTo('employees')">
+                    <span class="icon">👤</span> Сотрудники
+                </button>
+                <button class="sidebar-nav-item" onclick="navigateTo('reports')">
+                    <span class="icon">📈</span> Сводные отчеты
+                </button>
+                <button class="sidebar-nav-item" onclick="navigateTo('upload')">
+                    <span class="icon">📤</span> Загрузка файлов
+                </button>
+                <button class="sidebar-nav-item" onclick="navigateTo('errors')">
+                    <span class="icon">⚠️</span> Журнал ошибок
+                    <span class="badge">3</span>
+                </button>
+                <button class="sidebar-nav-item" onclick="navigateTo('ambiguity')">
+                    <span class="icon">❓</span> Неоднозначности
+                    <span class="badge">2</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                Версия прототипа 1.0<br />
+                © 2026 HR Оценки
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main">
+
+            <!-- ===== PAGE: DASHBOARD ===== -->
+            <section class="page active" id="page-dashboard">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">📊 Дашборд</h1>
+                                <div class="page-subtitle">Общая сводка по всем оценочным данным</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-outline" onclick="navigateTo('upload')">📤 Загрузить файлы</button>
+                        <button class="btn btn-primary" onclick="navigateTo('reports')">📈 Сводный отчет</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">👥 Сотрудников в базе</div>
+                        <div class="value">247</div>
+                        <div class="change up">↑ 12 за месяц</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📄 Всего оценок</div>
+                        <div class="value">1,843</div>
+                        <div class="change up">↑ 48 за месяц</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📁 Файлов загружено</div>
+                        <div class="value">92</div>
+                        <div class="change up">↑ 18 за месяц</div>
+                    </div>
+                    <div class="stat-card" style="border-color: var(--warning);">
+                        <div class="label">⚠️ Требует внимания</div>
+                        <div class="value" style="color: var(--warning);">5</div>
+                        <div class="change down">3 ошибки · 2 неоднозначности</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="flex-between">
+                        <div class="card-title">🕐 Последние загрузки</div>
+                        <button class="btn btn-outline btn-sm" onclick="navigateTo('upload')">Все файлы →</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Методика</th>
+                                    <th>Дата загрузки</th>
+                                    <th>Статус</th>
+                                    <th>Сотрудников</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>360_выгрузка_2026-06-15.xlsx</td>
+                                    <td><span class="timeline-badge three60">360°</span></td>
+                                    <td>15.06.2026 14:23</td>
+                                    <td><span class="status success"><span class="dot"></span> Загружено</span></td>
+                                    <td>42</td>
+                                </tr>
+                                <tr>
+                                    <td>PIF_статистика_7.1_2026-06.xlsx</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>14.06.2026 09:45</td>
+                                    <td><span class="status success"><span class="dot"></span> Загружено</span></td>
+                                    <td>87</td>
+                                </tr>
+                                <tr>
+                                    <td>ERA_Иванов_ИИ_отчет.pdf</td>
+                                    <td><span class="timeline-badge era">ЭРА</span></td>
+                                    <td>12.06.2026 11:12</td>
+                                    <td><span class="status warning"><span class="dot"></span> Частично</span></td>
+                                    <td>1</td>
+                                </tr>
+                                <tr>
+                                    <td>SkillCode_Громова_ЛЕ.pdf</td>
+                                    <td><span class="timeline-badge skillcode">SkillCode</span></td>
+                                    <td>11.06.2026 16:30</td>
+                                    <td><span class="status danger"><span class="dot"></span> Ошибка</span></td>
+                                    <td>0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🔍 Быстрый поиск сотрудника</div>
+                    <div class="filters">
+                        <input type="text" placeholder="ФИО или email..." id="quickSearch"
+                            style="flex:1;min-width:200px;" />
+                        <button class="btn btn-primary" onclick="searchEmployee()">Найти</button>
+                        <button class="btn btn-outline" onclick="navigateTo('employees')">Все сотрудники →</button>
+                    </div>
+                    <div id="quickSearchResults" class="mt-8"></div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE: EMPLOYEES ===== -->
+            <section class="page" id="page-employees">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">👤 Карточка сотрудника</h1>
+                                <div class="page-subtitle">Все оценки и история развития</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-outline" onclick="alert('Экспорт в PDF (демо)')">📄 Экспорт</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="employee-header">
+                        <div class="employee-avatar">ИИ</div>
+                        <div class="employee-info">
+                            <h2 id="empName">Иванов Иван Иванович</h2>
+                            <div class="details">
+                                <span>📧 ivanov.ii@innotech.ru</span>
+                                <span>🏢 Отдел цифровых решений</span>
+                                <span>💼 Руководитель группы</span>
+                                <span>👤 Руководитель: Петров П.С.</span>
+                            </div>
+                        </div>
+                        <div class="employee-meta">
+                            <div class="status success"><span class="dot"></span> Сопоставлен автоматически</div>
+                            <div style="font-size:13px;color:var(--gray-500);margin-top:4px;">ID: EMP-001 · Матчинг:
+                                email + ФИО</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="flex-between">
+                        <div class="card-title">📋 История оценок</div>
+                        <div>
+                            <button class="btn btn-outline btn-sm" onclick="toggleHistory()" id="historyToggle">📂
+                                Показать историю</button>
+                        </div>
+                    </div>
+                    <div id="timelineContainer">
+                        <div class="timeline-item">
+                            <div class="timeline-date">10.03.2026</div>
+                            <span class="timeline-badge pif">PIF 7.1</span>
+                            <div class="timeline-content">
+                                <div class="title">Итоговый результат: <strong>P 91</strong></div>
+                                <div class="sub">Программа: HiPo · Нормирование: общероссийская выборка 2024</div>
+                            </div>
+                            <div class="timeline-action">
+                                <button class="btn btn-primary btn-sm" onclick="openEmployeeDetail()">Подробнее</button>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-date">20.05.2024</div>
+                            <span class="timeline-badge era">ЭРА</span>
+                            <div class="timeline-content">
+                                <div class="title">Стрессоустойчивость: <strong>8/10</strong></div>
+                                <div class="sub">Сотрудничество: 7 · Общительность: 6</div>
+                            </div>
+                            <div class="timeline-action">
+                                <button class="btn btn-outline btn-sm" onclick="openEmployeeDetail()">Подробнее</button>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-date">15.01.2024</div>
+                            <span class="timeline-badge skillcode">SkillCode</span>
+                            <div class="timeline-content">
+                                <div class="title">Soft Skills: <strong>66/100</strong></div>
+                                <div class="sub">Управление: 67 · Мотивация: 69 · Коммуникация: 62</div>
+                            </div>
+                            <div class="timeline-action">
+                                <button class="btn btn-outline btn-sm" onclick="openEmployeeDetail()">Подробнее</button>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-date">01.12.2023</div>
+                            <span class="timeline-badge three60">360°</span>
+                            <div class="timeline-content">
+                                <div class="title">Средний балл без самооценки: <strong>3.8/5</strong></div>
+                                <div class="sub">Самооценка: 4.0 · Отклонение: -0.2</div>
+                            </div>
+                            <div class="timeline-action">
+                                <button class="btn btn-outline btn-sm" onclick="openEmployeeDetail()">Подробнее</button>
+                            </div>
+                        </div>
+                        <div id="historyItems" style="display:none;">
+                            <div class="timeline-item">
+                                <div class="timeline-date">10.06.2025</div>
+                                <span class="timeline-badge pif">PIF 7.0</span>
+                                <div class="timeline-content">
+                                    <div class="title">Итоговый результат: <strong>P 65</strong></div>
+                                    <div class="sub">Программа: Преемники · Нормирование: общероссийская выборка 2022
+                                    </div>
+                                </div>
+                                <div class="timeline-action">
+                                    <button class="btn btn-outline btn-sm"
+                                        onclick="openEmployeeDetail()">Подробнее</button>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-date">15.02.2025</div>
+                                <span class="timeline-badge pif">PIF 7.0</span>
+                                <div class="timeline-content">
+                                    <div class="title">Итоговый результат: <strong>P 48</strong></div>
+                                    <div class="sub">Программа: Прогресс · Нормирование: общероссийская выборка 2022
+                                    </div>
+                                </div>
+                                <div class="timeline-action">
+                                    <button class="btn btn-outline btn-sm"
+                                        onclick="openEmployeeDetail()">Подробнее</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-muted text-sm mt-8" id="historyStatus">Показана последняя попытка по каждой
+                        методике</div>
+                </div>
+
+                <div class="card">
+                    <div class="tabs" id="detailTabs">
+                        <button class="tab active" data-tab="tab-pif">📊 PIF</button>
+                        <button class="tab" data-tab="tab-360">🔄 360°</button>
+                        <button class="tab" data-tab="tab-era">🧠 ЭРА</button>
+                        <button class="tab" data-tab="tab-skillcode">🎯 SkillCode</button>
+                        <button class="tab" data-tab="tab-texts">📝 Тексты</button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-pif">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                            <div style="background:var(--gray-50);padding:16px;border-radius:var(--radius-sm);">
+                                <div class="text-muted text-sm">Итоговый результат</div>
+                                <div style="font-size:32px;font-weight:700;color:var(--success);">P 91</div>
+                                <div><span class="status success"><span class="dot"></span> Высокий</span></div>
+                            </div>
+                            <div style="background:var(--gray-50);padding:16px;border-radius:var(--radius-sm);">
+                                <div class="text-muted text-sm">Дата тестирования</div>
+                                <div style="font-size:20px;font-weight:600;">10 марта 2026</div>
+                                <div class="text-muted text-sm">Версия: PIF 7.1 · HiPo</div>
+                            </div>
+                        </div>
+                        <div style="font-weight:600;margin-bottom:8px;">Блоки и шкалы</div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Скорость мышления</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:81%;"></div>
+                            </div>
+                            <div class="metric-bar-value">81</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Критическое мышление</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill low" style="width:20%;"></div>
+                            </div>
+                            <div class="metric-bar-value">20</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Мотивация к развитию</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill low" style="width:27%;"></div>
+                            </div>
+                            <div class="metric-bar-value">27</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Открытость мышления</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill mid" style="width:76%;"></div>
+                            </div>
+                            <div class="metric-bar-value">76</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Толерантность к неопределенности</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:82%;"></div>
+                            </div>
+                            <div class="metric-bar-value">82</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Мотивация к лидерству</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill mid" style="width:70%;"></div>
+                            </div>
+                            <div class="metric-bar-value">70</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Социальный интеллект</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:85%;"></div>
+                            </div>
+                            <div class="metric-bar-value">85</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Инициативность</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill mid" style="width:41%;"></div>
+                            </div>
+                            <div class="metric-bar-value">41</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Настойчивость</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill low" style="width:8%;"></div>
+                            </div>
+                            <div class="metric-bar-value">8</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Амбициозность</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill low" style="width:8%;"></div>
+                            </div>
+                            <div class="metric-bar-value">8</div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-360">
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Самооценка</div>
+                                <div style="font-size:24px;font-weight:700;">4.0</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Средний без самооценки</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--primary);">3.8</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Отклонение</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--warning);">-0.2</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Компетенция / Индикатор</th>
+                                        <th>Самооц.</th>
+                                        <th>Рук.</th>
+                                        <th>Коллеги</th>
+                                        <th>Подч.</th>
+                                        <th>Ср. без самооц.</th>
+                                        <th>Откл.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Стратегическое видение</strong></td>
+                                        <td>3.3</td>
+                                        <td>3.3</td>
+                                        <td>3.9</td>
+                                        <td>0</td>
+                                        <td>3.6</td>
+                                        <td><span style="color:var(--warning);">+0.3</span></td>
+                                    </tr>
+                                    <tr style="background:var(--gray-50);font-size:13px;color:var(--gray-600);">
+                                        <td style="padding-left:24px;">— Создает условия для реализации стратегических
+                                            инициатив</td>
+                                        <td>3.0</td>
+                                        <td>3.0</td>
+                                        <td>3.3</td>
+                                        <td>0</td>
+                                        <td>3.2</td>
+                                        <td><span style="color:var(--warning);">+0.2</span></td>
+                                    </tr>
+                                    <tr style="background:var(--gray-50);font-size:13px;color:var(--gray-600);">
+                                        <td style="padding-left:24px;">— Переводит стратегические цели в конкретные
+                                            планы</td>
+                                        <td>4.0</td>
+                                        <td>3.0</td>
+                                        <td>4.0</td>
+                                        <td>0</td>
+                                        <td>3.5</td>
+                                        <td><span style="color:var(--danger);">-0.5</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Корпоративная надежность</strong></td>
+                                        <td>3.7</td>
+                                        <td>4.0</td>
+                                        <td>4.1</td>
+                                        <td>0</td>
+                                        <td>4.1</td>
+                                        <td><span style="color:var(--success);">+0.4</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Коммуникация и влияние</strong></td>
+                                        <td>4.0</td>
+                                        <td>3.3</td>
+                                        <td>4.3</td>
+                                        <td>0</td>
+                                        <td>3.8</td>
+                                        <td><span style="color:var(--warning);">-0.2</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Управление эффективностью</strong></td>
+                                        <td>3.3</td>
+                                        <td>3.3</td>
+                                        <td>4.2</td>
+                                        <td>0</td>
+                                        <td>3.8</td>
+                                        <td><span style="color:var(--warning);">+0.5</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-muted text-sm mt-8">* Роли без ответов отображаются как 0 (по правилам ТЗ)
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-era">
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Личностные черты</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--success);">8/10</div>
+                                <div class="text-muted text-sm">Стрессоустойчивость</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Деструктивные стратегии</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--warning);">7/10</div>
+                                <div class="text-muted text-sm">Демонстративность</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Мотивационные драйверы</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--primary);">9/10</div>
+                                <div class="text-muted text-sm">Люди</div>
+                            </div>
+                        </div>
+                        <div style="font-weight:600;margin-top:12px;">Подшкалы</div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Спокойствие</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:80%;"></div>
+                            </div>
+                            <div class="metric-bar-value">8</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Уравновешенность</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:70%;"></div>
+                            </div>
+                            <div class="metric-bar-value">7</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Самооценка</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:90%;"></div>
+                            </div>
+                            <div class="metric-bar-value">9</div>
+                        </div>
+                        <div class="text-muted text-sm mt-8">✅ Достоверность: 9/10</div>
+                    </div>
+
+                    <div class="tab-content" id="tab-skillcode">
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Soft Skills</div>
+                                <div style="font-size:24px;font-weight:700;">66</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Управление</div>
+                                <div style="font-size:24px;font-weight:700;">67</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Мотивация</div>
+                                <div style="font-size:24px;font-weight:700;">69</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Коммуникация</div>
+                                <div style="font-size:24px;font-weight:700;">62</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Критическое мышление</div>
+                                <div style="font-size:24px;font-weight:700;">55</div>
+                            </div>
+                            <div
+                                style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                                <div class="text-muted text-sm">Эмоциональный интеллект</div>
+                                <div style="font-size:24px;font-weight:700;">67</div>
+                            </div>
+                        </div>
+                        <div style="font-weight:600;margin-top:12px;">Подшкалы</div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Рациональность</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:83%;"></div>
+                            </div>
+                            <div class="metric-bar-value">83</div>
+                        </div>
+                        <div style="padding-left:196px;font-size:12px;color:var(--gray-500);margin:-2px 0 4px 0;">
+                            Респондент демонстрирует устойчивую склонность к распределению ресурсов...
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Решение проблем</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill mid" style="width:70%;"></div>
+                            </div>
+                            <div class="metric-bar-value">70</div>
+                        </div>
+                        <div style="padding-left:196px;font-size:12px;color:var(--gray-500);margin:-2px 0 4px 0;">
+                            Респондент демонстрирует активное стремление к поиску путей решения...
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Саморазвитие</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:75%;"></div>
+                            </div>
+                            <div class="metric-bar-value">75</div>
+                        </div>
+                        <div class="metric-bar-wrap">
+                            <div class="metric-bar-label">Наставничество</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill high" style="width:79%;"></div>
+                            </div>
+                            <div class="metric-bar-value">79</div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-texts">
+                        <div style="display:grid;gap:16px;">
+                            <div>
+                                <div style="font-weight:600;color:var(--primary);">📌 Сильные стороны</div>
+                                <div
+                                    style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);font-size:14px;">
+                                    <strong>Скорость мышления (P 81):</strong> Если роль требует быстрого принятия
+                                    решений и работы в условиях высокого давления, то сотрудник может стать отличным
+                                    дополнением к команде.<br />
+                                    <strong>Открытость мышления (P 76):</strong> Если роль требует внедрения новых
+                                    подходов и идей, сотрудник может стать ценным активом благодаря своей открытости к
+                                    инновациям.<br />
+                                    <strong>Социальный интеллект (P 85):</strong> Высокий уровень социального интеллекта
+                                    делает его отличным командным игроком и потенциальным лидером.
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-weight:600;color:var(--danger);">⚠️ Зоны внимания</div>
+                                <div
+                                    style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);font-size:14px;">
+                                    <strong>Мотивация к развитию (P 27):</strong> Может ограничивать его
+                                    профессиональный рост и способность адаптироваться к новым требованиям.<br />
+                                    <strong>Настойчивость (P 8):</strong> Низкий уровень настойчивости может
+                                    ограничивать его способность доводить начатые дела до конца.<br />
+                                    <strong>Амбициозность (P 8):</strong> Низкая амбициозность может указывать на
+                                    отсутствие желания развиваться и достигать новых высот.
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-weight:600;color:var(--gray-700);">📝 Общие выводы</div>
+                                <div
+                                    style="background:var(--gray-50);padding:12px;border-radius:var(--radius-sm);font-size:14px;">
+                                    В целом, кандидат демонстрирует сильные стороны в области мышления, открытости и
+                                    социального интеллекта, но нуждается в поддержке и развитии в области мотивации,
+                                    настойчивости и амбициозности для достижения более высоких результатов в своей
+                                    карьере.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="border-color: var(--warning);">
+                    <div class="card-title">🔍 Контроль полноты данных</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        <div class="status success"><span class="dot"></span> ✅ Массовая выгрузка PIF есть</div>
+                        <div class="status success"><span class="dot"></span> ✅ Индивидуальный PIF есть</div>
+                        <div class="status warning"><span class="dot"></span> ⚠️ Индивидуальный 360 PDF не найден</div>
+                        <div class="status success"><span class="dot"></span> ✅ Описательный PIF есть</div>
+                    </div>
+                    <div class="text-muted text-sm mt-8">📄 Источники: PIF 7.1 (XLSX) · PIF (PDF) · 360 (XLSX) · ERA
+                        (PDF) · SkillCode (PDF)</div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE: REPORTS ===== -->
+            <section class="page" id="page-reports">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">📈 Сводные отчеты</h1>
+                                <div class="page-subtitle">Агрегация по подразделениям, программам и методикам</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-outline" onclick="alert('Экспорт в Excel (демо)')">📊 Экспорт</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🎯 Фильтры</div>
+                    <div class="filters">
+                        <select>
+                            <option>Все подразделения</option>
+                            <option>Отдел цифровых решений</option>
+                            <option>Отдел продаж</option>
+                            <option>HR</option>
+                        </select>
+                        <select>
+                            <option>Все программы</option>
+                            <option>HiPo</option>
+                            <option>Преемники</option>
+                            <option>Прогресс</option>
+                        </select>
+                        <select>
+                            <option>Все методики</option>
+                            <option>PIF</option>
+                            <option>360°</option>
+                            <option>ЭРА</option>
+                            <option>SkillCode</option>
+                        </select>
+                        <input type="date" value="2026-01-01" />
+                        <input type="date" value="2026-06-30" />
+                        <button class="btn btn-primary">Применить</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">👥 Сотрудников в выборке</div>
+                        <div class="value">87</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📊 Средний результат PIF</div>
+                        <div class="value">P 58</div>
+                        <div class="change up">↑ на 6% vs прошлый период</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📈 Средний балл 360°</div>
+                        <div class="value">3.7</div>
+                        <div class="change up">↑ на 0.2</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🎯 Распределение</div>
+                        <div class="value" style="font-size:20px;">
+                            <span style="color:var(--success);">⬆ 23%</span>
+                            <span style="color:var(--warning);">⬌ 58%</span>
+                            <span style="color:var(--danger);">⬇ 19%</span>
+                        </div>
+                        <div class="text-muted text-sm">Высокий / Средний / Низкий</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📊 Распределение по уровням (PIF 7.1)</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Шкала</th>
+                                    <th>Низкий (&lt;30)</th>
+                                    <th>Средний (30-70)</th>
+                                    <th>Высокий (&gt;70)</th>
+                                    <th>Среднее</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Итоговый результат</strong></td>
+                                    <td>12%</td>
+                                    <td>58%</td>
+                                    <td>30%</td>
+                                    <td>P 58</td>
+                                </tr>
+                                <tr>
+                                    <td>Скорость мышления</td>
+                                    <td>8%</td>
+                                    <td>45%</td>
+                                    <td>47%</td>
+                                    <td>P 62</td>
+                                </tr>
+                                <tr>
+                                    <td>Критическое мышление</td>
+                                    <td>25%</td>
+                                    <td>55%</td>
+                                    <td>20%</td>
+                                    <td>P 43</td>
+                                </tr>
+                                <tr>
+                                    <td>Мотивация к развитию</td>
+                                    <td>30%</td>
+                                    <td>50%</td>
+                                    <td>20%</td>
+                                    <td>P 40</td>
+                                </tr>
+                                <tr>
+                                    <td>Социальный интеллект</td>
+                                    <td>5%</td>
+                                    <td>40%</td>
+                                    <td>55%</td>
+                                    <td>P 68</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">👥 Список участников</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ФИО</th>
+                                    <th>Подразделение</th>
+                                    <th>Методика</th>
+                                    <th>Результат</th>
+                                    <th>Уровень</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><a href="#" onclick="navigateTo('employees');return false;">Иванов И.И.</a></td>
+                                    <td>Цифровые решения</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>P 91</td>
+                                    <td><span class="status success">Высокий</span></td>
+                                </tr>
+                                <tr>
+                                    <td><a href="#" onclick="navigateTo('employees');return false;">Громова Л.Е.</a>
+                                    </td>
+                                    <td>HR</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>P 76</td>
+                                    <td><span class="status success">Высокий</span></td>
+                                </tr>
+                                <tr>
+                                    <td><a href="#" onclick="navigateTo('employees');return false;">Петров П.С.</a></td>
+                                    <td>Продажи</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>P 45</td>
+                                    <td><span class="status neutral">Средний</span></td>
+                                </tr>
+                                <tr>
+                                    <td><a href="#" onclick="navigateTo('employees');return false;">Сидоров С.С.</a>
+                                    </td>
+                                    <td>Цифровые решения</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>P 22</td>
+                                    <td><span class="status danger">Низкий</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE: UPLOAD ===== -->
+            <section class="page" id="page-upload">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">📤 Загрузка файлов</h1>
+                                <div class="page-subtitle">Загрузите новые файлы в систему для автоматической обработки
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                        <div class="icon">📁</div>
+                        <h3>Перетащите файлы сюда или нажмите для выбора</h3>
+                        <p>Поддерживаются: XLSX, PDF, DOCX · Максимум 50 МБ</p>
+                        <input type="file" id="fileInput" multiple accept=".xlsx,.pdf,.docx" />
+                    </div>
+                    <div class="text-muted text-sm mt-8">💡 Файлы будут автоматически распределены по типам: 360°, PIF,
+                        ЭРА, SkillCode</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📂 Рекомендуемая структура папок <span class="sub">(для предсказуемой
+                            загрузки)</span></div>
+                    <div class="folder-tree">
+                        <span class="folder">📁 HR_Data/</span>
+                        ├── <span class="folder">📁 360/</span>
+                        │ └── <span class="folder">📁 2026-06/</span>
+                        │ └── <span class="file">📄 360_выгрузка_2026-06-15.xlsx</span>
+                        ├── <span class="folder">📁 PIF/</span>
+                        │ └── <span class="folder">📁 2026-06/</span>
+                        │ ├── <span class="file">📄 PIF_статистика_2026-06-15.xlsx</span>
+                        │ └── <span class="file">📄 PIF_Иванов_ИИ_2026-06-10.pdf</span>
+                        ├── <span class="folder">📁 ERA/</span>
+                        │ └── <span class="folder">📁 2026-06/</span>
+                        │ ├── <span class="file">📄 ERA_Иванов_ИИ_отчет.pdf</span>
+                        │ └── <span class="file">📄 ERA_описательный_Иванов.pdf</span>
+                        └── <span class="folder">📁 SkillCode/</span>
+                        └── <span class="folder">📁 2026-06/</span>
+                        └── <span class="file">📄 SkillCode_Громова_ЛЕ.pdf</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📋 История загрузок</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Методика</th>
+                                    <th>Дата загрузки</th>
+                                    <th>Сотрудников</th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>360_выгрузка_2026-06-15.xlsx</td>
+                                    <td><span class="timeline-badge three60">360°</span></td>
+                                    <td>15.06.2026 14:23</td>
+                                    <td>42</td>
+                                    <td><span class="status success"><span class="dot"></span> OK</span></td>
+                                    <td><button class="btn btn-outline btn-sm"
+                                            onclick="alert('Просмотр деталей (демо)')">Детали</button></td>
+                                </tr>
+                                <tr>
+                                    <td>PIF_статистика_7.1_2026-06.xlsx</td>
+                                    <td><span class="timeline-badge pif">PIF</span></td>
+                                    <td>14.06.2026 09:45</td>
+                                    <td>87</td>
+                                    <td><span class="status success"><span class="dot"></span> OK</span></td>
+                                    <td><button class="btn btn-outline btn-sm"
+                                            onclick="alert('Просмотр деталей (демо)')">Детали</button></td>
+                                </tr>
+                                <tr>
+                                    <td>ERA_Иванов_ИИ_отчет.pdf</td>
+                                    <td><span class="timeline-badge era">ЭРА</span></td>
+                                    <td>12.06.2026 11:12</td>
+                                    <td>1</td>
+                                    <td><span class="status warning"><span class="dot"></span> Частично</span></td>
+                                    <td><button class="btn btn-outline btn-sm"
+                                            onclick="alert('Ошибка: не найдена дата тестирования')">Ошибка</button></td>
+                                </tr>
+                                <tr>
+                                    <td>SkillCode_Громова_ЛЕ.pdf</td>
+                                    <td><span class="timeline-badge skillcode">SkillCode</span></td>
+                                    <td>11.06.2026 16:30</td>
+                                    <td>0</td>
+                                    <td><span class="status danger"><span class="dot"></span> Ошибка</span></td>
+                                    <td><button class="btn btn-outline btn-sm"
+                                            onclick="openErrorModal()">Подробнее</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE: ERRORS ===== -->
+            <section class="page" id="page-errors">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">⚠️ Журнал ошибок</h1>
+                                <div class="page-subtitle">Проблемные файлы и ошибки парсинга</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-outline" onclick="alert('Экспорт журнала (демо)')">📥 Экспорт</button>
+                        <button class="btn btn-primary" onclick="alert('Повторная обработка всех ошибок (демо)')">🔄
+                            Повторить</button>
+                    </div>
+                </div>
+
+                <div class="error-item danger">
+                    <div class="icon">❌</div>
+                    <div class="content">
+                        <div class="title">Не удалось извлечь ФИО сотрудника</div>
+                        <div class="desc">Файл: SkillCode_Громова_ЛЕ.pdf · Ошибка: не найден маркер "ФИО" в шапке
+                            документа</div>
+                    </div>
+                    <div class="action">
+                        <button class="btn btn-outline btn-sm"
+                            onclick="alert('Указать ФИО вручную (демо)')">Вручную</button>
+                        <button class="btn btn-danger btn-sm"
+                            onclick="alert('Пропустить файл (демо)')">Пропустить</button>
+                    </div>
+                </div>
+
+                <div class="error-item warning">
+                    <div class="icon">⚠️</div>
+                    <div class="content">
+                        <div class="title">Частичное извлечение данных</div>
+                        <div class="desc">Файл: ERA_Иванов_ИИ_отчет.pdf · Не найдена дата тестирования, пропущены 2
+                            подшкалы</div>
+                    </div>
+                    <div class="action">
+                        <button class="btn btn-outline btn-sm"
+                            onclick="alert('Указать дату вручную (демо)')">Вручную</button>
+                    </div>
+                </div>
+
+                <div class="error-item warning">
+                    <div class="icon">⚠️</div>
+                    <div class="content">
+                        <div class="title">Подозрение на дубликат</div>
+                        <div class="desc">Файл: 360_выгрузка_2026-06-15.xlsx · Хеш совпадает с файлом
+                            360_выгрузка_2026-06-10.xlsx</div>
+                    </div>
+                    <div class="action">
+                        <button class="btn btn-outline btn-sm"
+                            onclick="alert('Пропустить дубликат (демо)')">Пропустить</button>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="alert('Принудительная загрузка (демо)')">Загрузить</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== PAGE: AMBIGUITY ===== -->
+            <section class="page" id="page-ambiguity">
+                <div class="page-header">
+                    <div>
+                        <div class="flex gap-8" style="align-items:center;">
+                            <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">☰</button>
+                            <div>
+                                <h1 class="page-title">❓ Реестр неоднозначностей</h1>
+                                <div class="page-subtitle">Случаи, требующие ручного сопоставления сотрудников</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="border-color: var(--warning);">
+                    <div class="card-title">👥 Однофамильцы — требуется уточнение</div>
+                    <div class="error-item warning">
+                        <div class="icon">👤</div>
+                        <div class="content">
+                            <div class="title">Иванов Иван Иванович — найдено 2 совпадения</div>
+                            <div class="desc">
+                                <strong>Вариант 1:</strong> Иванов Иван Иванович, ivanov.ii@innotech.ru (Отдел цифровых
+                                решений)<br />
+                                <strong>Вариант 2:</strong> Иванов Иван Иванович, ivanov.i@innotech.ru (Отдел
+                                продаж)<br />
+                                <span class="text-muted">Источник: PIF_статистика_2026-06.xlsx · Confidence: 45%</span>
+                            </div>
+                        </div>
+                        <div class="action" style="display:flex;flex-direction:column;gap:4px;">
+                            <button class="btn btn-success btn-sm" onclick="alert('Выбран вариант 1 (демо)')">✅ Выбрать
+                                №1</button>
+                            <button class="btn btn-success btn-sm" onclick="alert('Выбран вариант 2 (демо)')">✅ Выбрать
+                                №2</button>
+                            <button class="btn btn-outline btn-sm" onclick="alert('Создать нового сотрудника (демо)')">➕
+                                Новый</button>
+                        </div>
+                    </div>
+
+                    <div class="error-item warning" style="margin-top:8px;">
+                        <div class="icon">👤</div>
+                        <div class="content">
+                            <div class="title">Петрова Анна Сергеевна — email не найден</div>
+                            <div class="desc">
+                                <strong>Найден по ФИО:</strong> Петрова Анна Сергеевна (HR)<br />
+                                <strong>В источнике:</strong> SkillCode_Петрова_АС.pdf<br />
+                                <span class="text-muted">Источник: SkillCode · Confidence: 70%</span>
+                            </div>
+                        </div>
+                        <div class="action" style="display:flex;flex-direction:column;gap:4px;">
+                            <button class="btn btn-success btn-sm" onclick="alert('Подтверждено (демо)')">✅
+                                Подтвердить</button>
+                            <button class="btn btn-outline btn-sm" onclick="alert('Создать нового сотрудника (демо)')">➕
+                                Новый</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ===== MODAL: ERROR ===== -->
+        <div class="modal-overlay" id="errorModal">
+            <div class="modal">
+                <div class="modal-title">❌ Детали ошибки</div>
+                <p><strong>Файл:</strong> SkillCode_Громова_ЛЕ.pdf</p>
+                <p><strong>Тип ошибки:</strong> parse_error</p>
+                <p><strong>Описание:</strong> В PDF-файле не найден маркер "ФИО". Возможные причины: нестандартный
+                    формат документа, повреждённый файл.</p>
+                <p><strong>Что было извлечено:</strong> Агрегатные баллы (66, 67, 69, 62, 55, 67) — сохранены частично.
+                </p>
+                <p><strong>Рекомендация:</strong> Проверить файл вручную или указать ФИО в карточке сотрудника.</p>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" onclick="closeModal('errorModal')">Закрыть</button>
+                    <button class="btn btn-primary" onclick="alert('Вручную указать ФИО (демо)')">Указать
+                        вручную</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MODAL: Employee Detail ===== -->
+        <div class="modal-overlay" id="employeeDetailModal">
+            <div class="modal">
+                <div class="modal-title">👤 Детали оценки</div>
+                <div id="employeeDetailContent">
+                    <p><strong>Сотрудник:</strong> Иванов Иван Иванович</p>
+                    <p><strong>Методика:</strong> PIF 7.1</p>
+                    <p><strong>Дата:</strong> 10.03.2026</p>
+                    <p><strong>Программа:</strong> HiPo</p>
+                    <p><strong>Итоговый результат:</strong> P 91 (<span class="status success">Высокий</span>)</p>
+                    <hr style="margin:12px 0;" />
+                    <p><strong>Все шкалы:</strong></p>
+                    <ul style="padding-left:20px;line-height:1.8;">
+                        <li>Скорость мышления: 81</li>
+                        <li>Критическое мышление: 20</li>
+                        <li>Мотивация к развитию: 27</li>
+                        <li>Открытость мышления: 76</li>
+                        <li>Толерантность к неопределенности: 82</li>
+                        <li>Мотивация к лидерству: 70</li>
+                        <li>Социальный интеллект: 85</li>
+                        <li>Инициативность: 41</li>
+                        <li>Настойчивость: 8</li>
+                        <li>Амбициозность: 8</li>
+                    </ul>
+                    <p class="text-muted text-sm mt-8">📄 Источники: PIF_статистика_7.1_2026-06.xlsx ·
+                        PIF_Иванов_ИИ_2026-06-10.pdf</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" onclick="closeModal('employeeDetailModal')">Закрыть</button>
+                    <button class="btn btn-primary"
+                        onclick="navigateTo('employees');closeModal('employeeDetailModal');">Открыть карточку</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById('page-' + page);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.sidebar-nav-item').forEach(btn => btn.classList.remove('active'));
+            const navMap = { 'dashboard': 0, 'employees': 1, 'reports': 2, 'upload': 3, 'errors': 4, 'ambiguity': 5 };
+            const idx = navMap[page];
+            if (idx !== undefined) {
+                const items = document.querySelectorAll('.sidebar-nav-item');
+                if (items[idx]) items[idx].classList.add('active');
+            }
+            closeMobileSidebar();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.remove('mobile-open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+
+        document.querySelectorAll('.tabs').forEach(tabsContainer => {
+            tabsContainer.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function () {
+                    tabsContainer.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    const parent = this.closest('.card');
+                    parent.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                    const targetId = this.dataset.tab;
+                    const target = parent.querySelector('#' + targetId);
+                    if (target) target.classList.add('active');
+                });
+            });
+        });
+
+        let historyVisible = false;
+        function toggleHistory() {
+            historyVisible = !historyVisible;
+            const items = document.getElementById('historyItems');
+            const status = document.getElementById('historyStatus');
+            const btn = document.getElementById('historyToggle');
+            if (historyVisible) {
+                items.style.display = 'block';
+                status.textContent = '📂 Показаны все попытки (включая архивные)';
+                btn.textContent = '📄 Показать только последние';
+            } else {
+                items.style.display = 'none';
+                status.textContent = 'Показана последняя попытка по каждой методике';
+                btn.textContent = '📂 Показать историю';
+            }
+        }
+
+        function searchEmployee() {
+            const query = document.getElementById('quickSearch').value.trim();
+            const results = document.getElementById('quickSearchResults');
+            if (!query) { results.innerHTML = ''; return; }
+            const employees = [
+                { name: 'Иванов Иван Иванович', email: 'ivanov.ii@innotech.ru', dept: 'Цифровые решения' },
+                { name: 'Громова Лариса Евгеньевна', email: 'gromova.le@innotech.ru', dept: 'HR' },
+                { name: 'Петров Петр Сергеевич', email: 'petrov.ps@innotech.ru', dept: 'Продажи' },
+                { name: 'Сидоров Сергей Сергеевич', email: 'sidorov.ss@innotech.ru', dept: 'Цифровые решения' }
+            ];
+            const filtered = employees.filter(e => e.name.toLowerCase().includes(query.toLowerCase()) || e.email.toLowerCase().includes(query.toLowerCase()));
+            if (filtered.length === 0) {
+                results.innerHTML = '<div class="text-muted">👤 Сотрудник не найден. Возможно, требуется загрузка файлов.</div>';
+                return;
+            }
+            results.innerHTML = filtered.map(e =>
+                `<div style="padding:10px 14px;border-bottom:1px solid var(--gray-100);cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="navigateTo('employees');">
+                <div><strong>${e.name}</strong><div class="text-muted text-sm">${e.email} · ${e.dept}</div></div>
+                <span class="status success"><span class="dot"></span> Найден</span>
+            </div>`
+            ).join('');
+        }
+
+        document.getElementById('quickSearch').addEventListener('keyup', function (e) {
+            if (e.key === 'Enter') searchEmployee();
+        });
+
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const files = Array.from(this.files);
+            if (files.length === 0) return;
+            let message = '📤 Загружено файлов: ' + files.length + '\n\n';
+            files.forEach(f => {
+                const ext = f.name.split('.').pop().toLowerCase();
+                let type = 'Неизвестно';
+                if (ext === 'xlsx') type = '📊 Excel (360° / PIF)';
+                else if (ext === 'pdf') type = '📄 PDF (отчет)';
+                else if (ext === 'docx') type = '📝 Word (описательный)';
+                message += '• ' + f.name + ' → ' + type + '\n';
+            });
+            message += '\n✅ Файлы будут автоматически обработаны.';
+            alert(message);
+            this.value = '';
+            navigateTo('upload');
+        });
+
+        function openErrorModal() { document.getElementById('errorModal').classList.add('active'); }
+        function openEmployeeDetail() { document.getElementById('employeeDetailModal').classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function (e) {
+                if (e.target === this) this.classList.remove('active');
+            });
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+            }
+            if (e.ctrlKey && e.key >= '1' && e.key <= '6') {
+                e.preventDefault();
+                const pages = ['dashboard', 'employees', 'reports', 'upload', 'errors', 'ambiguity'];
+                const idx = parseInt(e.key) - 1;
+                if (pages[idx]) navigateTo(pages[idx]);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const firstTab = document.querySelector('#page-employees .tab');
+            if (firstTab) {
+                const parent = firstTab.closest('.card');
+                parent.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                const targetId = firstTab.dataset.tab;
+                const target = parent.querySelector('#' + targetId);
+                if (target) target.classList.add('active');
+            }
+        });
+
+        console.log('%c🚀 HR Оценки — Прототип системы консолидации данных', 'font-size:20px;font-weight:bold;color:#4F46E5;');
+        console.log('%c📋 Навигация: Ctrl+1(Дашборд) Ctrl+2(Сотрудники) Ctrl+3(Отчеты) Ctrl+4(Загрузка) Ctrl+5(Ошибки) Ctrl+6(Неоднозначности)', 'font-size:14px;color:#64748B;');
+        console.log('%c📌 Источник: ТЗ для автоматизации отчетов v1.0 · 8 источников', 'font-size:12px;color:#94A3B8;');
+    </script>
+
+</body>
+
+</html>
